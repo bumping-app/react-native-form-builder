@@ -3,6 +3,8 @@ import {
   View, StyleSheet,
   ScrollView,
   Dimensions,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import PropTypes from 'prop-types';
 import { Button } from 'react-native-elements';
@@ -10,7 +12,7 @@ import { componentName, skipValidationForFields } from './constant';
 import { getComponent, getValidator } from './componentMap';
 
 
-const { width: deviceWidth, height: deviceHeight } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: deviceHeight } = Dimensions.get('window');
 
 
 
@@ -26,8 +28,12 @@ const DynamicForm = React.forwardRef(
     setCurrentPage = null,
     imgView,
     inputStyle,
-    onValueChange
+    onValueChange,
+    carouselWidth = null
   }, ref) => {
+
+    const { width: liveWindowWidth } = useWindowDimensions();
+    const deviceWidth = carouselWidth || (Platform.OS === 'ios' && !Platform.isPad ? liveWindowWidth : SCREEN_WIDTH);
 
 
     React.useImperativeHandle(ref, () => ({
@@ -158,6 +164,15 @@ const DynamicForm = React.forwardRef(
     };
 
     const [activePage, setActivePage] = useState(0); // Active page index
+
+    useEffect(() => {
+      if (showCarousel && refScroll.current) {
+        refScroll.current.scrollTo({
+          x: activePage * deviceWidth,
+          animated: false,
+        });
+      }
+    }, [deviceWidth]);
 
   // Handle scroll event to calculate the active page
   const handleScroll = (event) => {
@@ -315,7 +330,7 @@ const styles = StyleSheet.create({
     fontWeight: '600'
   },
   page: {
-    width: deviceWidth, // Full width for each page
+    width: SCREEN_WIDTH, // Full width for each page
     justifyContent: 'center',
     alignItems: 'center',
     height: '100%', // Full height of the screen
